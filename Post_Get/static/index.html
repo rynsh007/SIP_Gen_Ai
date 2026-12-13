@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quest API Tester</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+      --error: #ef4444;
+      --heart: #f43f5e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 1.75rem;
+    }
+
+    header h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.75rem;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.15rem;
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 0.9rem;
+    }
+
+    input:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+
+    .heart-buttons {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.9rem;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #082f49;
+      width: 100%;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+      font-size: 0.82rem;
+      padding: 0.45rem 0.75rem;
+    }
+
+    .btn-secondary:hover {
+      background: #475569;
+    }
+
+    .btn-secondary.active {
+      outline: 2px solid var(--heart);
+      color: #fda4af;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 0.6rem;
+    }
+
+    .status-ok {
+      background: rgba(34, 197, 94, 0.2);
+      color: var(--success);
+    }
+
+    .status-err {
+      background: rgba(239, 68, 68, 0.2);
+      color: var(--error);
+    }
+
+    pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      margin: 0;
+    }
+
+    .quest-list {
+      display: grid;
+      gap: 0.65rem;
+    }
+
+    .quest-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 0.9rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      gap: 1rem;
+    }
+
+    .hearts {
+      color: var(--heart);
+      letter-spacing: 0.12rem;
+      font-size: 1.05rem;
+      white-space: nowrap;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Quest FastAPI Tester</h1>
+      <p>Test <code>POST /quests</code>, hearts validation (1-3), and <code>GET /quests/{quest_id}</code> (200 / 404).</p>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Create Quest (<code>POST /quests</code>)</h2>
+        <form id="create-form">
+          <label for="title">Title</label>
+          <input id="title" type="text" value="Slay the Slime King" required />
+
+          <label for="description">Description (optional)</label>
+          <textarea id="description" rows="2" placeholder="Clear the dungeon entrance">Clear the dungeon entrance</textarea>
+
+          <label for="hearts">Hearts (1-3) &mdash; try 0 or 4 to test validation</label>
+          <div class="heart-buttons">
+            <button type="button" class="btn-secondary" onclick="setHearts(1)">1 &hearts;</button>
+            <button type="button" class="btn-secondary active" onclick="setHearts(2)">2 &hearts;&hearts;</button>
+            <button type="button" class="btn-secondary" onclick="setHearts(3)">3 &hearts;&hearts;&hearts;</button>
+            <button type="button" class="btn-secondary" onclick="setHearts(4)">Test Invalid (4)</button>
+          </div>
+          <input id="hearts" type="number" value="2" />
+
+          <button class="btn-primary" type="submit">Create Quest</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Get Quest by ID (<code>GET /quests/{quest_id}</code>)</h2>
+        <form id="get-form">
+          <label for="quest-id">Quest ID</label>
+          <input id="quest-id" type="number" value="1" required />
+          <div class="heart-buttons">
+            <button type="button" class="btn-secondary" onclick="fetchQuestById(1)">Fetch ID 1</button>
+            <button type="button" class="btn-secondary" onclick="fetchQuestById(999)">Test Unknown ID (999 &rarr; 404)</button>
+          </div>
+          <button class="btn-primary" type="submit">Fetch Quest</button>
+        </form>
+      </section>
+    </div>
+
+    <section class="card" style="margin-bottom: 1.25rem;">
+      <h2>Last API Response</h2>
+      <div id="status-badge" class="status-badge status-ok" style="display: none;"></div>
+      <pre id="response-output">Send a request above to inspect the status code and JSON response.</pre>
+    </section>
+
+    <section class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+        <h2 style="margin: 0;">Created Quests</h2>
+        <button type="button" class="btn-secondary" onclick="loadQuests()">Refresh</button>
+      </div>
+      <div id="quest-list" class="quest-list">
+        <p class="muted">No quests created yet.</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function setHearts(value) {
+      document.getElementById("hearts").value = value;
+    }
+
+    function showResponse(statusCode, data) {
+      const badge = document.getElementById("status-badge");
+      badge.style.display = "inline-block";
+      badge.textContent = `HTTP ${statusCode}`;
+      badge.className = "status-badge " + (statusCode >= 200 && statusCode < 300 ? "status-ok" : "status-err");
+      document.getElementById("response-output").textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function loadQuests() {
+      const res = await fetch("/quests");
+      const quests = await res.json();
+      const list = document.getElementById("quest-list");
+
+      if (!quests.length) {
+        list.innerHTML = '<p class="muted">No quests created yet.</p>';
+        return;
+      }
+
+      list.innerHTML = quests.map((q) => `
+        <div class="quest-item">
+          <div>
+            <strong>#${q.id} &mdash; ${escapeHtml(q.title)}</strong>
+            ${q.description ? `<div class="muted">${escapeHtml(q.description)}</div>` : ""}
+          </div>
+          <div style="display:flex; align-items:center; gap:0.75rem;">
+            <span class="hearts">${"&hearts;".repeat(q.hearts)}</span>
+            <button type="button" class="btn-secondary" onclick="fetchQuestById(${q.id})">GET</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    document.getElementById("create-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById("title").value,
+        description: document.getElementById("description").value,
+        hearts: Number(document.getElementById("hearts").value),
+      };
+
+      const res = await fetch("/quests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      showResponse(res.status, data);
+
+      if (res.ok && data.id) {
+        document.getElementById("quest-id").value = data.id;
+      }
+      await loadQuests();
+    });
+
+    async function fetchQuestById(id) {
+      document.getElementById("quest-id").value = id;
+      const res = await fetch(`/quests/${id}`);
+      const data = await res.json();
+      showResponse(res.status, data);
+    }
+
+    document.getElementById("get-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("quest-id").value;
+      await fetchQuestById(id);
+    });
+
+    loadQuests();
+  </script>
+</body>
+</html>
